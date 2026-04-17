@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}SQLi Shield - SQL Injection Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <section class="hero fade-in">
+        <div class="hero-badge">🔒 Web Application Security</div>
+        <h1>SQL Injection <span>Detection System</span></h1>
+        <p>Explore, detect, and prevent SQL injection attacks with an interactive security testing environment.</p>
+    </section>
+
+    <div class="cards-grid">
+        <!-- Vulnerable App -->
+        <div class="card fade-in fade-in-delay-1">
+            <div class="card-icon danger">⚠️</div>
+            <span class="tag tag-vuln">Vulnerable</span>
+            <h3>Vulnerable Application</h3>
+            <p>A deliberately vulnerable web app with login and search features that are susceptible to SQL injection attacks.</p>
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+                <a href="/vuln/login" class="card-link">Login →</a>
+                <a href="/vuln/search" class="card-link">Search →</a>
+            </div>
+        </div>
+
+        <!-- Secure App -->
+        <div class="card fade-in fade-in-delay-2">
+            <div class="card-icon success">✅</div>
+            <span class="tag tag-secure">Secure</span>
+            <h3>Secure Application</h3>
+            <p>The same application built with parameterized queries and proper input handling. Immune to SQL injection.</p>
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+                <a href="/secure/login" class="card-link">Login →</a>
+                <a href="/secure/search" class="card-link">Search →</a>
+            </div>
+        </div>
+
+        <!-- WAF Dashboard -->
+        <div class="card fade-in fade-in-delay-3">
+            <div class="card-icon info">📊</div>
+            <h3>WAF Dashboard</h3>
+            <p>Real-time monitoring dashboard showing blocked attacks, severity breakdown, and detailed attack logs.</p>
+            <a href="/dashboard" class="card-link">Open Dashboard →</a>
+        </div>
+
+        <!-- Payload Tester -->
+        <div class="card fade-in fade-in-delay-1">
+            <div class="card-icon purple">🧪</div>
+            <h3>Payload Tester</h3>
+            <p>Test any payload against the WAF detection rules to see if it would be flagged as a SQL injection attempt.</p>
+            <a href="/tester" class="card-link">Open Tester →</a>
+        </div>
+
+        <!-- How It Works -->
+        <div class="card fade-in fade-in-delay-2">
+            <div class="card-icon warning">📖</div>
+            <h3>How It Works</h3>
+            <p>The WAF middleware intercepts HTTP requests, inspects parameters against 12+ regex-based detection rules, and blocks malicious payloads before they reach the database.</p>
+        </div>
+
+        <!-- Attack Types -->
+        <div class="card fade-in fade-in-delay-3">
+            <div class="card-icon danger">🎯</div>
+            <h3>Detected Attack Types</h3>
+            <p>Tautology, UNION-based, Comment injection, Stacked queries, Time-based blind, Error-based, Schema enumeration, and more.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

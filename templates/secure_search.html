@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Secure Search - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="search-wrapper fade-in">
+        <div class="secure-banner">
+            ✅ This search uses <strong>parameterized queries</strong> and is safe from SQL injection.
+        </div>
+
+        <h2 style="text-align:center; margin-bottom: 24px;">Product Search <span class="tag tag-secure">Secure</span></h2>
+
+        <form method="GET" action="/secure/search" class="search-bar">
+            <input type="text" name="q" id="search-input" placeholder="Search products safely..." value="{{ search_term }}">
+            <button type="submit" class="btn btn-success" style="width: auto;">🔍 Search</button>
+        </form>
+
+        <div style="margin-top: 16px; padding: 12px 16px; background: rgba(16, 185, 129, 0.06); border-radius: var(--radius-sm);">
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">
+                <strong>How it works:</strong> This endpoint uses <code>SELECT * FROM products WHERE name LIKE ? OR description LIKE ?</code> — the <code>?</code> placeholders ensure user input is treated as data, not as SQL code.
+            </p>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error" style="max-width:800px; margin: 0 auto;">{{ error }}</div>
+    {% endif %}
+
+    {% if results %}
+    <div style="max-width: 900px; margin: 20px auto; overflow-x: auto;">
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Price</th>
+                    <th>Category</th>
+                    <th>Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in results %}
+                <tr>
+                    <td>{{ row['id'] }}</td>
+                    <td>{{ row['name'] }}</td>
+                    <td>{{ row['description'] }}</td>
+                    <td>${{ '%.2f' % row['price'] }}</td>
+                    <td><span class="tag tag-secure">{{ row['category'] }}</span></td>
+                    <td>{{ row['stock'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">{{ results|length }} result(s) found</p>
+    </div>
+    {% elif search_term and not error %}
+    <p style="text-align:center; color: var(--text-muted); margin-top: 40px;">No results found for "{{ search_term }}"</p>
+    {% endif %}
+</div>
+{% endblock %}

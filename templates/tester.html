@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Payload Tester - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 24px;">
+    <div class="fade-in" style="text-align: center; margin-bottom: 40px;">
+        <h1>🧪 Payload Tester</h1>
+        <p style="color: var(--text-secondary);">Test any payload against the WAF detection rules without making a live request.</p>
+    </div>
+
+    <div class="tester-layout">
+        <!-- Input Panel -->
+        <div class="tester-input fade-in">
+            <h3 style="margin-bottom: 16px;">Enter Payload</h3>
+            <textarea id="payload-input" placeholder="Type or paste a SQL injection payload here...&#10;&#10;Example: ' OR '1'='1' --"></textarea>
+            <button class="btn btn-primary" style="margin-top: 16px;" onclick="testPayload()">🔍 Analyze Payload</button>
+
+            <div class="sample-payloads" style="margin-top: 24px;">
+                <h4>Quick Test Payloads</h4>
+                <div class="payload-chips">
+                    <span class="payload-chip" onclick="setPayload(this)">' OR '1'='1</span>
+                    <span class="payload-chip" onclick="setPayload(this)">' UNION SELECT * FROM users --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">'; DROP TABLE users --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">' OR SLEEP(5) --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">admin'--</span>
+                    <span class="payload-chip" onclick="setPayload(this)">' UNION ALL SELECT 1,2,3 --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">1' AND 1=1 --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">' OR ''='</span>
+                    <span class="payload-chip" onclick="setPayload(this)">CONCAT(CHAR(72),CHAR(101))</span>
+                    <span class="payload-chip" onclick="setPayload(this)">' AND EXTRACTVALUE(1,1) --</span>
+                    <span class="payload-chip" onclick="setPayload(this)">Laptop</span>
+                    <span class="payload-chip" onclick="setPayload(this)">normal search term</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Panel -->
+        <div class="tester-result fade-in" id="result-panel">
+            <h3 style="margin-bottom: 16px;">Analysis Result</h3>
+            <div id="result-content" style="text-align: center; padding: 40px 0; color: var(--text-muted);">
+                <p style="font-size: 2rem; margin-bottom: 8px;">🔎</p>
+                <p>Enter a payload and click "Analyze" to see results.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detection Patterns Reference -->
+    <div class="fade-in" style="margin-top: 48px;">
+        <h2 style="margin-bottom: 24px;">📋 Detection Patterns ({{ patterns|length }} rules)</h2>
+        <ul class="patterns-list">
+            {% for p in patterns %}
+            <li class="pattern-item">
+                <span class="tag tag-{{ p.severity|lower }}" style="min-width: 80px; text-align:center;">{{ p.severity }}</span>
+                <div>
+                    <strong>{{ p.name }}</strong>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px;">{{ p.description }}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function setPayload(el) {
+        document.getElementById('payload-input').value = el.textContent;
+    }
+
+    async function testPayload() {
+        const payload = document.getElementById('payload-input').value.trim();
+        const resultPanel = document.getElementById('result-panel');
+        const resultContent = document.getElementById('result-content');
+
+        if (!payload) {
+            resultContent.innerHTML = `
+                <div style="text-align:center; padding: 40px 0;">
+                    <p style="font-size: 2rem; margin-bottom: 8px;">⚠️</p>
+                    <p style="color: var(--accent-orange);">Please enter a payload to test.</p>
+                </div>`;
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/test-payload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ payload })
+            });
+            const data = await res.json();
+
+            if (data.detected) {
+                resultPanel.className = 'tester-result result-detected';
+                resultContent.innerHTML = `
+                    <div style="text-align:center;">
+                        <p style="font-size: 3rem; margin-bottom: 12px;">🚨</p>
+                        <h2 style="color: var(--accent-red); margin-bottom: 16px;">SQL Injection Detected!</h2>
+                        <div style="text-align: left; background: var(--bg-input); padding: 20px; border-radius: var(--radius-sm); margin-top: 20px;">
+                            <p style="margin-bottom: 12px;"><strong style="color: var(--text-secondary);">Attack Type:</strong><br>${data.name}</p>
+                            <p style="margin-bottom: 12px;"><strong style="color: var(--text-secondary);">Severity:</strong><br><span class="tag tag-${data.severity.toLowerCase()}">${data.severity}</span></p>
+                            <p><strong style="color: var(--text-secondary);">Description:</strong><br><span style="color: var(--text-secondary);">${data.description}</span></p>
+                        </div>
+                        <div style="margin-top: 20px; padding: 16px; background: rgba(239,68,68,0.08); border-radius: var(--radius-sm);">
+                            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-red); word-break: break-all;">Payload: ${payload}</p>
+                        </div>
+                    </div>`;
+            } else {
+                resultPanel.className = 'tester-result result-safe';
+                resultContent.innerHTML = `
+                    <div style="text-align:center;">
+                        <p style="font-size: 3rem; margin-bottom: 12px;">✅</p>
+                        <h2 style="color: var(--accent-green); margin-bottom: 16px;">No SQL Injection Detected</h2>
+                        <p style="color: var(--text-secondary);">This payload did not match any known SQL injection patterns.</p>
+                        <div style="margin-top: 20px; padding: 16px; background: rgba(16,185,129,0.08); border-radius: var(--radius-sm);">
+                            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-green); word-break: break-all;">Payload: ${payload}</p>
+                        </div>
+                    </div>`;
+            }
+        } catch (err) {
+            resultContent.innerHTML = `
+                <div style="text-align:center; padding: 40px 0;">
+                    <p style="font-size: 2rem; margin-bottom: 8px;">❌</p>
+                    <p style="color: var(--accent-red);">Error testing payload. Is the server running?</p>
+                </div>`;
+        }
+    }
+
+    // Allow Enter key in textarea (with Ctrl)
+    document.getElementById('payload-input').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.ctrlKey) {
+            e.preventDefault();
+            testPayload();
+        }
+    });
+</script>
+{% endblock %}

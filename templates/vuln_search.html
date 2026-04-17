@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Vulnerable Search - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="search-wrapper fade-in">
+        <div class="vuln-banner">
+            ⚠️ This search is <strong>intentionally vulnerable</strong> to SQL injection.
+        </div>
+
+        <h2 style="text-align:center; margin-bottom: 24px;">Product Search <span class="tag tag-vuln">Vulnerable</span></h2>
+
+        <form method="GET" action="/vuln/search" class="search-bar">
+            <input type="text" name="q" id="search-input" placeholder="Search products... (try SQL injection here)" value="{{ search_term }}">
+            <button type="submit" class="btn btn-primary" style="width: auto;">🔍 Search</button>
+        </form>
+
+        <div class="sample-payloads">
+            <h4>💡 Try These Payloads</h4>
+            <div class="payload-chips">
+                <span class="payload-chip" onclick="document.getElementById('search-input').value=this.textContent">' UNION SELECT 1,2,3,4,5 --</span>
+                <span class="payload-chip" onclick="document.getElementById('search-input').value=this.textContent">' OR 1=1 --</span>
+                <span class="payload-chip" onclick="document.getElementById('search-input').value=this.textContent">' ; DROP TABLE products --</span>
+                <span class="payload-chip" onclick="document.getElementById('search-input').value=this.textContent">' UNION SELECT username, password, email, role, id FROM users --</span>
+            </div>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error" style="max-width:800px; margin: 0 auto;">{{ error }}</div>
+    {% endif %}
+
+    {% if query_used %}
+    <div class="query-display" style="max-width:800px; margin: 20px auto;">
+        <span class="label">SQL Query Executed</span>
+        {{ query_used }}
+    </div>
+    {% endif %}
+
+    {% if results %}
+    <div style="max-width: 900px; margin: 20px auto; overflow-x: auto;">
+        <table class="results-table">
+            <thead>
+                <tr>
+                    {% for key in results[0].keys() %}
+                    <th>{{ key }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in results %}
+                <tr>
+                    {% for key in row.keys() %}
+                    <td>{{ row[key] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">{{ results|length }} result(s) found</p>
+    </div>
+    {% elif search_term and not error %}
+    <p style="text-align:center; color: var(--text-muted); margin-top: 40px;">No results found for "{{ search_term }}"</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Secure Dashboard - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-box fade-in" style="text-align: center;">
+        <h2>Welcome, {{ username }}! 🎉</h2>
+        <p class="subtitle">You are logged in via the <strong>secure</strong> endpoint.</p>
+
+        <div style="margin: 24px 0;">
+            <span class="tag tag-secure" style="font-size: 0.9rem; padding: 8px 16px;">Role: {{ role }}</span>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            This login used parameterized queries. SQL injection payloads have no effect and are treated as literal strings.
+        </p>
+
+        <div style="margin-top: 32px; display:flex; gap:12px; justify-content:center;">
+            <a href="/secure/search" class="btn btn-outline btn-sm">🔍 Secure Search</a>
+            <a href="/secure/logout" class="btn btn-danger btn-sm">Logout</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

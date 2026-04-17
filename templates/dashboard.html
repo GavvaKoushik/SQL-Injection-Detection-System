@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}WAF Dashboard - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 24px;">
+    <div class="fade-in">
+        <h1 style="margin-bottom: 8px;">📊 WAF Monitoring Dashboard</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 32px;">Real-time view of detected and blocked SQL injection attacks.</p>
+    </div>
+
+    <!-- WAF Controls -->
+    <div class="waf-controls fade-in">
+        <div class="waf-status">
+            <span class="dot active" id="waf-dot"></span>
+            <span id="waf-status-text">WAF Active</span>
+        </div>
+        <span style="color: var(--text-muted);">|</span>
+        <span style="color: var(--text-secondary); font-size: 0.9rem;">Mode: <strong id="waf-mode-text">BLOCK</strong></span>
+        <div style="margin-left: auto; display: flex; gap: 8px;">
+            <button class="btn btn-outline btn-sm" onclick="toggleWAF()">Toggle WAF</button>
+            <button class="btn btn-outline btn-sm" onclick="switchMode()">Switch Mode</button>
+            <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear Logs</button>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid fade-in">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total Attacks</div>
+        </div>
+        <div class="stat-card critical">
+            <div class="stat-value">{{ stats.critical }}</div>
+            <div class="stat-label">Critical</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.high }}</div>
+            <div class="stat-label">High</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">{{ stats.medium }}</div>
+            <div class="stat-label">Medium</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.low }}</div>
+            <div class="stat-label">Low</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.unique_ips }}</div>
+            <div class="stat-label">Unique IPs</div>
+        </div>
+    </div>
+
+    <!-- Attack Types Breakdown -->
+    {% if attack_types %}
+    <div class="logs-section fade-in" style="margin-bottom: 24px;">
+        <div class="logs-header">
+            <h3>🎯 Attack Types Breakdown</h3>
+        </div>
+        <div style="padding: 20px 24px;">
+            {% for at in attack_types %}
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 12px;">
+                <span style="color: var(--text-secondary); font-size: 0.9rem; min-width: 250px;">{{ at['attack_type'] }}</span>
+                <div style="flex: 1; height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden;">
+                    <div style="height: 100%; width: {{ (at['count'] / stats.total * 100) if stats.total > 0 else 0 }}%; background: var(--gradient-primary); border-radius: 4px; transition: width 0.5s ease;"></div>
+                </div>
+                <span style="color: var(--text-primary); font-weight: 700; font-size: 0.9rem; min-width: 40px; text-align: right;">{{ at['count'] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Attack Logs Table -->
+    <div class="logs-section fade-in">
+        <div class="logs-header">
+            <h3>📋 Recent Attack Logs</h3>
+            <span style="color: var(--text-muted); font-size: 0.85rem;">Showing last 100 entries</span>
+        </div>
+
+        {% if logs %}
+        <div style="overflow-x: auto;">
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timestamp</th>
+                        <th>Source IP</th>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Payload</th>
+                        <th>Attack Type</th>
+                        <th>Severity</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log['id'] }}</td>
+                        <td style="white-space: nowrap;">{{ log['timestamp'] }}</td>
+                        <td>{{ log['source_ip'] }}</td>
+                        <td><code>{{ log['target_endpoint'] }}</code></td>
+                        <td><span class="tag" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ log['method'] }}</span></td>
+                        <td class="payload-cell" title="{{ log['payload'] }}">{{ log['payload'] }}</td>
+                        <td style="font-size: 0.8rem;">{{ log['attack_type'] }}</td>
+                        <td>
+                            <span class="tag tag-{{ log['severity']|lower }}">{{ log['severity'] }}</span>
+                        </td>
+                        <td><span class="tag" style="background: rgba(239,68,68,0.15); color: var(--accent-red);">{{ log['action_taken'] }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 60px 20px; text-align: center; color: var(--text-muted);">
+            <p style="font-size: 2rem; margin-bottom: 12px;">🛡️</p>
+            <p>No attacks detected yet. Try submitting SQL injection payloads on the vulnerable pages.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toggle WAF on/off
+    async function toggleWAF() {
+        const res = await fetch('/api/waf/toggle', { method: 'POST' });
+        const data = await res.json();
+        updateStatus(data);
+    }
+
+    // Switch WAF mode between BLOCK and LOG
+    async function switchMode() {
+        const modeText = document.getElementById('waf-mode-text').textContent;
+        const newMode = modeText === 'BLOCK' ? 'LOG' : 'BLOCK';
+        const res = await fetch('/api/waf/mode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: newMode })
+        });
+        const data = await res.json();
+        updateStatus(data);
+    }
+
+    // Clear attack logs
+    async function clearLogs() {
+        if (!confirm('Clear all attack logs?')) return;
+        await fetch('/api/waf/clear-logs', { method: 'POST' });
+        location.reload();
+    }
+
+    function updateStatus(data) {
+        const dot = document.getElementById('waf-dot');
+        const statusText = document.getElementById('waf-status-text');
+        const modeText = document.getElementById('waf-mode-text');
+
+        if (data.enabled) {
+            dot.className = 'dot active';
+            statusText.textContent = 'WAF Active';
+        } else {
+            dot.className = 'dot inactive';
+            statusText.textContent = 'WAF Disabled';
+        }
+        modeText.textContent = data.mode;
+    }
+
+    // Fetch initial status
+    fetch('/api/waf/status').then(r => r.json()).then(updateStatus);
+</script>
+{% endblock %}

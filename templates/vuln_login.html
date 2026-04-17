@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Vulnerable Login - SQLi Shield{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-box fade-in">
+        <div class="vuln-banner">
+            ⚠️ This login is <strong>intentionally vulnerable</strong> to SQL injection.
+        </div>
+
+        <h2>Vulnerable Login</h2>
+        <p class="subtitle">Try injecting SQL payloads into the fields below</p>
+
+        {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/vuln/login">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" placeholder="e.g. admin" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="text" id="password" name="password" placeholder="e.g. ' OR '1'='1" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary">🔓 Login</button>
+        </form>
+
+        {% if query_used %}
+        <div class="query-display">
+            <span class="label">SQL Query Executed</span>
+            {{ query_used }}
+        </div>
+        {% endif %}
+
+        <div class="sample-payloads" style="margin-top: 24px;">
+            <h4>💡 Try These Payloads</h4>
+            <div class="payload-chips">
+                <span class="payload-chip" onclick="document.getElementById('password').value=this.textContent">' OR '1'='1</span>
+                <span class="payload-chip" onclick="document.getElementById('password').value=this.textContent">' OR 1=1 --</span>
+                <span class="payload-chip" onclick="document.getElementById('username').value=this.textContent">admin' --</span>
+                <span class="payload-chip" onclick="document.getElementById('password').value=this.textContent">' UNION SELECT 1,2,3,4,5 --</span>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 24px;">
+            <a href="/secure/login" class="card-link">Try the Secure version →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

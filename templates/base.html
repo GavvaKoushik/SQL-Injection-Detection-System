@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SQLi Detection System{% endblock %}</title>
+    <meta name="description" content="SQL Injection Detection System - Web Application Security">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="navbar-brand">
+                <span class="shield-icon">🛡️</span>
+                SQLi Shield
+            </a>
+            <ul class="navbar-links">
+                <li><a href="/" class="{{ 'active' if request.path == '/' }}">Home</a></li>
+                <li><a href="/vuln/login" class="{{ 'active' if '/vuln' in request.path }}">⚠️ Vulnerable</a></li>
+                <li><a href="/secure/login" class="{{ 'active' if '/secure' in request.path }}">✅ Secure</a></li>
+                <li><a href="/dashboard" class="{{ 'active' if request.path == '/dashboard' }}">📊 Dashboard</a></li>
+                <li><a href="/tester" class="{{ 'active' if request.path == '/tester' }}">🧪 Tester</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container" style="padding-top: 20px;">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            SQL Injection Detection System &mdash; Educational Project &copy; 2024
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
